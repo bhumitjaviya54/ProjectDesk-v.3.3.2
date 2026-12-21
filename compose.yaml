@@ -1,0 +1,84 @@
+name: projectdesk
+x-logs: &logs
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+services:
+  edge:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in deploy.env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    networks: [web]
+    logging: *logs
+  app:
+    build: .
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 45s
+    tmpfs:
+      - /tmp:size=32m,noexec,nosuid
+    environment:
+      NODE_ENV: production
+      BIND_HOST: 0.0.0.0
+      TRUST_PROXY_HOPS: "1"
+      APP_ORIGIN: https://${DOMAIN:?Set DOMAIN}
+      MONGO_URI_FILE: /run/secrets/database
+      UPLOAD_DIR: /data/uploads
+      MAX_FILE_MB: ${MAX_FILE_MB:-10}
+      PROJECT_QUOTA_MB: ${PROJECT_QUOTA_MB:-250}
+      SESSION_HOURS: ${SESSION_HOURS:-8}
+      COLLEGE_NAME: ${COLLEGE_NAME:?Set COLLEGE_NAME}
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:?Set SUPPORT_EMAIL}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      CLAMD_HOST: scanner
+    volumes:
+      - documents:/data
+    secrets: [database]
+    networks: [web, scanning]
+    depends_on: [scanner]
+    logging: *logs
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:4000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 6s
+      retries: 4
+      start_period: 6m
+  scanner:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    volumes:
+      - signatures:/var/lib/clamav
+    networks: [scanning]
+    logging: *logs
+networks:
+  web: {}
+  scanning: {}
+volumes:
+  tls: {}
+  caddy_config: {}
+  signatures: {}
+  documents: {}
+secrets:
+  database:
+    file: ./secrets/mongo-uri

@@ -1,0 +1,13 @@
+**
+!package.json
+!package-lock.json
+!client/
+!client/**
+!vite.config.js
+!server/
+!server/**
+server/tests/
+server/seed.js
+!scripts/
+!scripts/bootstrap.js
+!scripts/snapshot.js

@@ -1,0 +1,13 @@
+.env
+.env.*
+.private/
+.demo/
+.local-db/
+uploads/
+secrets/
+deploy.env
+node_modules/
+dist/
+backups/
+restore/
+*.log

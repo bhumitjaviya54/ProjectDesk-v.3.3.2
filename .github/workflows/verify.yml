@@ -1,0 +1,35 @@
+name: Verify ProjectDesk
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  application:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm test
+      - run: npm run test:ui
+      - run: npm run benchmark
+  containers:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose --env-file deploy.env.example config --quiet
+      - run: docker build -t projectdesk-check .
+      - run: |
+          docker run --rm --entrypoint sh projectdesk-check -ec '
+            test "$(id -u)" = 1000
+            test -f dist/index.html
+            test ! -f .env
+            test ! -f server/seed.js
+            test -w /data
+            node -e "require(\"bcrypt\");require(\"mongoose\")"
+          '
+      - run: docker run --rm -e DOMAIN=projects.example.edu -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - run: for script in deploy/*.sh; do bash -n "$script"; done

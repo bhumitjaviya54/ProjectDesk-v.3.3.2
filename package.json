@@ -1,0 +1,64 @@
+{
+  "name": "projectdesk",
+  "private": true,
+  "type": "module",
+  "version": "3.3.2",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "concurrently -k \"node --watch server/index.js\" \"vite\"",
+    "build": "vite build",
+    "start": "node server/index.js",
+    "seed": "node server/seed.js",
+    "bootstrap": "node scripts/bootstrap.js",
+    "setup": "node scripts/setup.js",
+    "db": "node scripts/db.js",
+    "test": "node --test server/tests/*.test.js",
+    "admin:atlas": "node scripts/atlas-admin.js",
+    "admin:recover": "node scripts/bootstrap.js --recover",
+    "benchmark": "node scripts/benchmark.js",
+    "local": "node scripts/local.js",
+    "prelocal": "npm run build",
+    "test:ui": "npm run build && node --test scripts/auth-ui.test.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.2.8",
+    "@vercel/functions": "^4.0.5",
+    "bcrypt": "^6.0.0",
+    "cookie": "^1.0.2",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.2.1",
+    "helmet": "^8.1.0",
+    "jose": "^6.3.1",
+    "lucide-react": "^0.562.0",
+    "mongoose": "^9.0.0",
+    "multer": "^2.1.1",
+    "nodemailer": "^10.6.8",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3",
+    "react-router-dom": "^7.12.0",
+    "sharp": "^0.35.6",
+    "socket.io": "^4.8.1",
+    "socket.io-client": "^4.8.1",
+    "yauzl": "^3.2.0",
+    "zod": "^4.1.13"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.18",
+    "@vitejs/plugin-react": "^5.1.2",
+    "concurrently": "^9.2.1",
+    "jsdom": "^26.1.0",
+    "mongodb-memory-server-core": "^11.0.0",
+    "prettier": "^3.7.4",
+    "supertest": "^7.1.4",
+    "tailwindcss": "^4.1.18",
+    "vite": "^7.3.0"
+  },
+  "overrides": {
+    "mongodb-memory-server-core": {
+      "mongodb": "7.9.1"
+    }
+  }
+}
