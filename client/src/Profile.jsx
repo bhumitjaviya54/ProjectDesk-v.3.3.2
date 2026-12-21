@@ -7,7 +7,7 @@ import { Google } from './Auth'
 import { PasswordChange, RequestReset } from './security'
 
 function Photos() {
-  const { profile, updateProfile, user, show, maxFileMB } = useDesk()
+  const { profile, updateProfile, user, show, maxFileMB, externalScan } = useDesk()
   const input = useRef()
   const [busy, setBusy] = useState(false),
     [error, fail] = useState(''),
@@ -42,6 +42,7 @@ function Photos() {
       for (const [i, file] of chosen.entries()) {
         const data = new FormData()
         data.append('file', file)
+        if (externalScan) data.set('scanProvider', 'cloudmersive')
         setProgress((100 * i) / chosen.length)
         updateProfile(
           await api('/profile/photos', 'POST', data, (n) => setProgress((100 * i + n) / chosen.length))
@@ -69,6 +70,9 @@ function Photos() {
         <h3>Profile photos</h3>
         <small>{photos.length} of 4</small>
       </div>
+      {room > 0 && externalScan && (
+        <small>Cloudmersive receives each selected photo for malware scanning before it is saved.</small>
+      )}
       <div className="photoGrid">
         {photos.map((key, i) => (
           <div className="photoSlot" key={key}>

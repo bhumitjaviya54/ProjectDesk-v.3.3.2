@@ -1,4 +1,6 @@
-# ProjectDesk 3.3.2
+# ProjectDesk 3.3.3
+
+**Upgrading from 3.3.2?** See [UPLOADS.md](UPLOADS.md) for the Vercel file scanner setup.
 
 **Using Vercel?** Follow [VERCEL.md](VERCEL.md) first. This package adds two Node functions and separate React routes. The local and Docker instructions below are for their own environments.
 

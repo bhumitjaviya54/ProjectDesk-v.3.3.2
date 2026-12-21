@@ -17,7 +17,7 @@ export const password = z
   .refine((s) => Buffer.byteLength(s) <= 72, 'Use at most 72 UTF-8 bytes.')
 const fields = { name: line(90), email, department: z.string().trim().max(100).default(''), password }
 const fallback = await bcrypt.hash(randomBytes(24).toString('hex'), 12)
-const profile = (user) => ({ user, maxFileMB: config.MAX_FILE_MB })
+const profile = (user) => ({ user, maxFileMB: config.MAX_FILE_MB, externalScan: config.externalScan })
 const duplicate = 'You are already Registered'
 export async function registerStudent({
   email: address,

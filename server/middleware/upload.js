@@ -49,6 +49,16 @@ export function upload(req, res, next) {
   })
   receive(req, res, (err) => {
     if (err && !err.code) err.status = 400
+    if (!err && config.externalScan) {
+      // An old tab from a deployment without a processor notice must refresh first.
+      if (req.body?.scanProvider !== 'cloudmersive')
+        return next(
+          Object.assign(Error('Upload settings changed. Reload the page and choose your file again.'), {
+            status: 409,
+          })
+        )
+      delete req.body.scanProvider
+    }
     next(err)
   })
 }

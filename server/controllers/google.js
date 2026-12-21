@@ -25,8 +25,8 @@ async function identity(req, res) {
   res.clearCookie(challengeName, cookieOptions)
   ensure(
     config.GOOGLE_CLIENT_ID &&
-      nonce &&
-      (await Challenge.findOneAndDelete({ digest: digest(nonce), expiresAt: { $gt: new Date() } })),
+    nonce &&
+    (await Challenge.findOneAndDelete({ digest: digest(nonce), expiresAt: { $gt: new Date() } })),
     401,
     'Sign-in expired. Please retry.'
   )
@@ -58,7 +58,7 @@ export async function google(req, res) {
       )
       await Session.create({ ...fields, user: member._id })
       await record(member, 'session.google')
-      return { user: member, maxFileMB: config.MAX_FILE_MB }
+      return { user: member, maxFileMB: config.MAX_FILE_MB, externalScan: config.externalScan }
     }
     ensure(
       false,
@@ -79,9 +79,9 @@ async function changeLink(req, res, identity) {
       { _id: req.user._id, active: true, email: req.user.email },
       identity
         ? {
-            $set: { googleSub: identity.sub, googlePicture: identity.picture ?? null },
-            $inc: { revision: 1 },
-          }
+          $set: { googleSub: identity.sub, googlePicture: identity.picture ?? null },
+          $inc: { revision: 1 },
+        }
         : { $unset: { googleSub: 1, googlePicture: 1 }, $inc: { revision: 1 } }
     )
     ensure(

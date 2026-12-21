@@ -1,11 +1,11 @@
-# ProjectDesk 3.3.2 for projectdesk-college.vercel.app
+# ProjectDesk 3.3.3 for projectdesk-college.vercel.app
 
-Your Google Cloud origin already matches the website. The original website serves the HTML at / but returns Vercel NOT_FOUND for /api/public/config, /api/auth/me and direct links like /login. The original React app treats a failed configuration lookup as a missing Google client ID. This version adds a Node API function and separate Socket.IO endpoint, plus routing for React pages. Keep the existing Vercel project and domain.
+For the upload update on an existing 3.3.2 installation follow [UPLOADS.md](UPLOADS.md). The instructions below also cover new installations.
 
 ## 1. Prepare the repository
 
-1. Back up your current project. In the local Git repository already linked to Vercel, copy the contents of ProjectDesk332 beside the old package.json. Merge folders and review your own changes before replacing files. Keep the existing .git folder. The release is based on 3.3.1 with the purple favicon and ProjectDesk title.
-2. Open this root folder in VS Code. Check that api/desk.js, api/realtime.js, vercel.json, package.json, package-lock.json, server, client and scripts are together. Do not commit a nested ProjectDesk332 folder, only dist or only client.
+1. Back up your current project. In the local Git repository already linked to Vercel, copy the contents of ProjectDesk333 beside the old package.json. Merge folders and review your own changes before replacing files. Keep the existing .git folder. The release is based on 3.3.1 with the purple favicon and ProjectDesk title.
+2. Open this root folder in VS Code. Check that api/desk.js, api/realtime.js, vercel.json, package.json, package-lock.json, server, client and scripts are together. Do not commit a nested ProjectDesk333 folder, only dist or only client.
 3. Keep .env, .private, deploy.env, secrets, uploads and node_modules out of Git. If real credentials were ever committed, revoke and replace them. Removing the current copy alone leaves Git history in place.
 4. Use Node 24 for local commands and run `npm ci`. Keep `npm run local` for localhost only. It uses a different database.
 
@@ -43,7 +43,9 @@ For recovery mail add SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and SMTP_FROM u
 
 ### Uploads and antivirus
 
-Keep CLAMD_HOST unset until a ClamAV daemon is reachable through a private network from your functions. Then set CLAMD_HOST and CLAMD_PORT (normally 3310) and redeploy. Never expose the unauthenticated ClamAV TCP port publicly. The Docker hostname scanner only works inside the original Compose network. Without a scanner the Vercel build permits sign-in but rejects all file uploads, including proposal documents and manual profile photos. Automatic Google pictures still work. If you cannot provide a private scanning service, the included full Docker deployment in DEPLOYMENT.md is an alternative. Do not run a public college workflow without scanning.
+**Hosted scanning for Vercel.** See [UPLOADS.md](UPLOADS.md) before enabling. If the college permits this external processing, set CLOUDMERSIVE_API_KEY in Vercel, leave CLAMD_HOST unset and deploy 3.3.3. All uploaded documents and manual profile photos go to Cloudmersive for scanning. The hosted upload cap is 3 MiB. Public health checks only verify that this option is configured. Perform a test upload to verify provider access.
+
+**Private scanning.** Keep CLAMD_HOST unset until a ClamAV daemon is reachable through a private network from your functions. Then set CLAMD_HOST and CLAMD_PORT (normally 3310) and redeploy. Never expose the unauthenticated ClamAV TCP port publicly. The Docker hostname scanner only works inside the original Compose network. Without a scanner the Vercel build permits sign-in but rejects all file uploads, including proposal documents and manual profile photos. Automatic Google pictures still work. If you cannot provide a private scanning service, the included full Docker deployment in DEPLOYMENT.md is an alternative. Do not run a public college workflow without scanning.
 
 Vercel stores document bytes in a separate MongoDB collection within the project transaction. The maximum per file is 4 MiB for the default function request size. Budget for database storage and backups. Existing Docker and local installations keep their disk storage. Never switch between these storage modes on a live database without migrating files.
 
@@ -58,7 +60,7 @@ Use VS Code Source Control to review the diff, stage the intended files, commit 
 | [/health/live](https://projectdesk-college.vercel.app/health/live) | HTTP 200 and alive true |
 | [/api/public/config](https://projectdesk-college.vercel.app/api/public/config) | JSON with name, realtime and google containing your Web client ID |
 | [/api/auth/me](https://projectdesk-college.vercel.app/api/auth/me) | HTTP 401 JSON in a signed-out window, 200 while signed in |
-| [/health/ready](https://projectdesk-college.vercel.app/health/ready) | HTTP 200 when database and scanner both respond. HTTP 503 with database true and uploads false means the scanner is missing |
+| [/health/ready](https://projectdesk-college.vercel.app/health/ready) | HTTP 200 when the database responds and private ClamAV responds or hosted scanning is configured. HTTP 503 with database true and uploads false means the scanner is missing |
 | [/login](https://projectdesk-college.vercel.app/login) and [/register](https://projectdesk-college.vercel.app/register) | React page after a hard refresh |
 | Google login | First register using Google or link it on the matching password account's profile, then sign in |
 | Password reset | Request a fresh email for an active Atlas account and open it on your phone |

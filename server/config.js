@@ -28,6 +28,7 @@ const parsed = z
       .string()
       .regex(/^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/)
       .optional(),
+    CLOUDMERSIVE_API_KEY: z.string().trim().default(''),
     CLAMD_HOST: z.string().trim().min(1).optional(),
     CLAMD_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
   })
@@ -78,11 +79,15 @@ if (prod) {
     throw Error('Use authenticated TLS with a dedicated database and verified certificates.')
 }
 // Stay below the default Vercel function request limit, including multipart headers.
-if (cloud) env.MAX_FILE_MB = Math.min(4, env.MAX_FILE_MB)
+// A private daemon always wins. Never fall back to sending a document off-site.
+const externalScan = cloud && !env.CLAMD_HOST && Boolean(env.CLOUDMERSIVE_API_KEY)
+// Reserve room for multipart boundaries within the hosted scanner's free request limit.
+if (cloud) env.MAX_FILE_MB = Math.min(externalScan ? 3 : 4, env.MAX_FILE_MB)
 if (env.MAX_FILE_MB > env.PROJECT_QUOTA_MB) throw Error('Project quota must be at least MAX_FILE_MB.')
 export const config = {
   ...env,
   cloud,
+  externalScan,
   dir: resolve(env.UPLOAD_DIR),
   maxBytes: env.MAX_FILE_MB * 1048576,
   ttl: env.SESSION_HOURS * 3600000,

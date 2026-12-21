@@ -1,3 +1,4 @@
+import { config } from '../config.js'
 import { z } from 'zod'
 import {
   Project,
@@ -72,6 +73,13 @@ export async function propose(req, res) {
         .pipe(z.array(line(60)).min(1).max(20)),
     })
     .parse(req.body)
+  // Avoid sending an ineligible submission to the external scanner. Recheck under the transaction.
+  if (config.externalScan)
+    ensure(
+      !(await Project.exists({ student: req.user._id, approval: { $ne: 'rejected' } })),
+      409,
+      'You already have an active proposal.'
+    )
   const result = await withFile(req, async ({ actor, admins }, meta) => {
     let project = await Project.findOne({ student: actor._id })
     ensure(!project || project.approval === 'rejected', 409, 'You already have an active proposal.')
@@ -197,9 +205,9 @@ export async function respond(req, res) {
       const project = await Project.findById(item.project)
       ensure(
         project &&
-          !project.supervisor &&
-          project.approval === 'approved' &&
-          same(project.student, item.student),
+        !project.supervisor &&
+        project.approval === 'approved' &&
+        same(project.student, item.student),
         409,
         'Project unavailable for supervision.'
       )

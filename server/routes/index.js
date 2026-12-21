@@ -96,7 +96,14 @@ api.post('/auth/google/link', limitPublic(10), google.link)
 api.delete('/auth/google/link', google.unlink)
 api.get('/profile', profile.details)
 api.patch('/profile', profile.rename)
-api.post('/profile/photos', upload, profile.add)
+const scanLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 12,
+  keyGenerator: (req) => String(req.user._id),
+  skip: () => !config.externalScan,
+  message: { error: { message: 'Too many upload attempts. Try again in 15 minutes.' } },
+})
+api.post('/profile/photos', scanLimit, upload, profile.add)
 api.get('/profile/photos/:id', profile.view)
 api.patch('/profile/photos/:id', profile.primary)
 api.delete('/profile/photos/:id', profile.remove)
@@ -109,7 +116,7 @@ api.get('/stats', admin, accounts.stats)
 api.get('/projects', projects.list)
 api.get('/projects/:id/history', projects.history)
 api.get('/projects/:id', projects.detail)
-api.post('/projects', student, upload, projects.propose)
+api.post('/projects', student, scanLimit, upload, projects.propose)
 api.patch('/projects/:id/decision', admin, projects.decide)
 api.patch('/projects/:id/supervisor', admin, projects.reassign)
 api.post('/projects/:id/requests', student, projects.requestTeacher)
@@ -117,7 +124,7 @@ api.post('/projects/:id/progress', student, projects.progress)
 api.post('/projects/:id/feedback', teacher, projects.feedback)
 api.get('/requests', projects.requests)
 api.patch('/requests/:id', teacher, projects.respond)
-api.post('/projects/:id/files', student, upload, files.submit)
+api.post('/projects/:id/files', student, scanLimit, upload, files.submit)
 api.get('/files', files.list)
 api.get('/files/:id', files.download)
 api.delete('/files/:id', only('admin', 'student'), files.remove)

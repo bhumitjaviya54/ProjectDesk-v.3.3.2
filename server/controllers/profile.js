@@ -1,9 +1,10 @@
+import { config } from '../config.js'
 import sharp from 'sharp'
 import { z } from 'zod'
 import { Gallery, User } from '../models/index.js'
 import { change } from '../services/workflow.js'
 import { send, ensure, id, line } from '../utils/http.js'
-import { scan } from '../services/scanner.js'
+import { scanUpload } from '../services/scanner.js'
 import { validateFile } from '../middleware/upload.js'
 
 export async function details(req, res) {
@@ -36,7 +37,13 @@ export async function add(req, res) {
   const file = req.file
   ensure(['image/jpeg', 'image/png'].includes(file?.mimetype), 415, 'Select a JPG or PNG photo.')
   await validateFile(file)
-  await scan(file.buffer)
+  if (config.externalScan)
+    ensure(
+      !(await Gallery.exists({ owner: req.user._id, 'photos.3': { $exists: true } })),
+      409,
+      'You can keep four photos. Remove one before uploading another.'
+    )
+  await scanUpload(file)
   let jpeg
   try {
     const image = sharp(file.buffer, { limitInputPixels: 25000000 })

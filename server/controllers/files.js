@@ -1,4 +1,4 @@
-import { scan } from '../services/scanner.js'
+import { scanUpload } from '../services/scanner.js'
 import { page, parameters, titles, names } from '../services/paging.js'
 import { record } from '../services/audit.js'
 import { randomUUID } from 'node:crypto'
@@ -19,7 +19,7 @@ async function removeBytes(name) {
 }
 export async function withFile(req, action) {
   await validateFile(req.file)
-  await scan(req.file.buffer)
+  await scanUpload(req.file)
   const storageName = randomUUID()
   if (!config.cloud) {
     await mkdir(config.dir, { recursive: true, mode: 0o700 })
@@ -50,6 +50,14 @@ export async function submit(req, res) {
   const { category } = z
     .strictObject({ category: z.enum(['report', 'presentation', 'other']) })
     .parse(req.body)
+  if (config.externalScan) {
+    const project = await authorized(req.user, req.params.id)
+    ensure(
+      project.approval === 'approved' && project.supervisor,
+      409,
+      'You need approval and a supervisor to upload files.'
+    )
+  }
   const key = await withFile(req, async ({ actor, notify, admins }, meta) => {
     const project = await authorized(actor, req.params.id)
     ensure(

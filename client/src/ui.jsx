@@ -145,7 +145,7 @@ export function Form({ onSubmit, submit, children, close, danger = false }) {
         {state.error && <p role="alert">{state.error}</p>}
         {state.n != null && (
           <label>
-            {state.n === 100 ? 'Saving…' : 'Uploading ' + state.n + '%'}
+            {state.n === 100 ? 'Scanning and saving…' : 'Uploading ' + state.n + '%'}
             <progress value={state.n} max="100" />
           </label>
         )}

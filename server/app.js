@@ -18,7 +18,10 @@ async function ready(req, res) {
     if (mongoose.connection.readyState !== 1) throw Error()
     if (config.cloud) {
       await mongoose.connection.db.command({ ping: 1 }, { timeoutMS: 2500 })
-      if (!config.CLAMD_HOST || (await clamCommand(null)) !== 'PONG')
+      // Do not spend a paid scan or send test documents on public health requests.
+      if (config.externalScan)
+        return res.json({ ready: true, database: true, uploads: true, scanner: 'configured-unverified' })
+      if (!config.CLAMD_HOST || (await clamCommand(null).catch(() => null)) !== 'PONG')
         return res.status(503).json({ ready: false, database: true, uploads: false })
       return res.json({ ready: true, database: true, uploads: true })
     }
@@ -83,20 +86,20 @@ export function build({ database, cloudRoute } = {}) {
       crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
       contentSecurityPolicy: prod
         ? {
-            directives: {
-              imgSrc: ["'self'", 'data:', 'https://*.googleusercontent.com'],
-              frameAncestors: ["'none'"],
-              scriptSrc: ["'self'", 'https://accounts.google.com/gsi/client'],
-              frameSrc: ["'self'", 'https://accounts.google.com/gsi/'],
-              styleSrc: ["'self'", "'unsafe-inline'", 'https://accounts.google.com/gsi/style'],
-              connectSrc: [
-                "'self'",
-                config.APP_ORIGIN.replace('https:', 'wss:'),
-                'https://accounts.google.com/gsi/',
-              ],
-              objectSrc: ["'none'"],
-            },
-          }
+          directives: {
+            imgSrc: ["'self'", 'data:', 'https://*.googleusercontent.com'],
+            frameAncestors: ["'none'"],
+            scriptSrc: ["'self'", 'https://accounts.google.com/gsi/client'],
+            frameSrc: ["'self'", 'https://accounts.google.com/gsi/'],
+            styleSrc: ["'self'", "'unsafe-inline'", 'https://accounts.google.com/gsi/style'],
+            connectSrc: [
+              "'self'",
+              config.APP_ORIGIN.replace('https:', 'wss:'),
+              'https://accounts.google.com/gsi/',
+            ],
+            objectSrc: ["'none'"],
+          },
+        }
         : false,
     })
   )

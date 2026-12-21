@@ -28,6 +28,7 @@ test(
       MONGO_URI: db.getUri('pddesk'),
       MONGO_URI_FILE: '',
       CLAMD_HOST: '',
+      CLOUDMERSIVE_API_KEY: '',
       SMTP_HOST: '',
       MAX_FILE_MB: '10',
     })

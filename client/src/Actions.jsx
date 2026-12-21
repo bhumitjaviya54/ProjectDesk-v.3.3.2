@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useRemote, useDesk, Field, Form, Modal, Select } from './ui'
 import { api } from './api'
 export default function Actions({ action, close }) {
-  const { refresh, maxFileMB, show } = useDesk()
+  const { refresh, maxFileMB, externalScan, show } = useDesk()
   const [busy, setBusy] = useState(false)
   const { kind, item: p = {}, value } = action
   const project = '/projects/' + p._id
@@ -11,6 +11,9 @@ export default function Actions({ action, close }) {
       Document
       <input required name="file" type="file" accept=".pdf,.docx,.pptx,.png,.jpg,.jpeg" />
       <small>PDF, DOCX, PPTX, PNG or JPG up to {maxFileMB} MB</small>
+      {externalScan && (
+        <small>Cloudmersive receives this file for malware scanning before it is saved.</small>
+      )}
     </label>
   )
   let title,
@@ -233,6 +236,7 @@ export default function Actions({ action, close }) {
   }
   async function handle(d, data, progress) {
     if (d.file?.size > maxFileMB * 1048576) throw Error('Select a file under ' + maxFileMB + ' MB.')
+    if (externalScan && d.file) data.set('scanProvider', 'cloudmersive')
     setBusy(true)
     try {
       await send(d, data, progress)

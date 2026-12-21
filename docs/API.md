@@ -76,7 +76,7 @@ Google subject identifiers have a sparse unique index on User. A matching email 
 | Method and route | Caller | Input and result |
 | --- | --- | --- |
 | POST /auth/login | Public | email, password. The server verifies the exact password using bcrypt. On success the browser confirms its cookie using GET /auth/me before opening the dashboard |
-| GET /auth/me | Signed in | Current user and maxFileMB |
+| GET /auth/me | Signed in | Current user, maxFileMB and externalScan |
 | POST /auth/logout | Signed in | Invalidates this session, clears the cookie and disconnects its sockets |
 | GET /users | Admin or student | Admin gets student and teacher accounts including inactive records. Students get active teachers only |
 | POST /users | Admin | name, email, password, role (student or teacher), optional department. Returns new account |
@@ -115,7 +115,7 @@ Title accepts up to 140 characters, description 6000 and objectives 3000. Techno
 | GET /notifications | Signed in | items newest first and unread count for the current recipient |
 | PATCH /notifications/:id/read | Recipient | Mark one read. Use all instead of the ID to mark every notification read |
 
-Files must be nonempty and within MAX_FILE_MB. PDF, DOCX, PPTX, PNG, JPG and JPEG extensions require matching content types and signatures. Office documents need the expected package entries. The package check rejects encrypted ZIP entries and VBA project entries. Production scans uploads through ClamAV and refuses unverified files. The per-project storage quota includes all proposal versions. Multipart field names are case-sensitive. Allow the HTTP client to construct the multipart boundary.
+Files must be nonempty and within MAX_FILE_MB. PDF, DOCX, PPTX, PNG, JPG and JPEG extensions require matching content types and signatures. Office documents need the expected package entries. The package check rejects encrypted ZIP entries and VBA project entries. Production scans uploads through private ClamAV or the optional Cloudmersive service on Vercel and refuses unverified files. When /auth/me returns externalScan true, tell the user that Cloudmersive receives the file and include the multipart field scanProvider=cloudmersive on proposal, file and profile photo uploads. Missing notice information returns 409 before any scan. This mode caps file size at 3 MiB and limits uploads per account per function instance to 12 attempts per 15 minutes. In this mode /health/ready reports scanner configured-unverified to indicate configuration only. The per-project storage quota includes all proposal versions. Multipart field names are case-sensitive. Allow the HTTP client to construct the multipart boundary.
 
 Socket.IO uses the default /socket.io/ path and the session cookie. The server joins only the authenticated recipient's rooms. A `notification` event with no sensitive payload tells clients to refresh after a committed update. Subscribe on connect and refetch on reconnect to catch missed events. The browser also refreshes on focus and every two minutes while visible. Notification history survives restarts.
 

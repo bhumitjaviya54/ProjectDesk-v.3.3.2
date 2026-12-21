@@ -1,4 +1,5 @@
 import { createConnection } from 'node:net'
+import { scanHosted } from './hostedScanner.js'
 import { config } from '../config.js'
 import { ensure } from '../utils/http.js'
 
@@ -40,6 +41,10 @@ export function clamCommand(bytes, host = config.CLAMD_HOST, port = config.CLAMD
     socket.on('error', () => finish())
     socket.on('close', () => finish())
   })
+}
+// Call only after validating the file signature, MIME type and filename.
+export function scanUpload(file) {
+  return config.externalScan ? scanHosted(file) : scan(file.buffer)
 }
 export async function scan(bytes, host = config.CLAMD_HOST, port = config.CLAMD_PORT) {
   if (!host) {
